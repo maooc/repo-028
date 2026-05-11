@@ -1,0 +1,13 @@
+.git
+.gitignore
+node_modules
+dist
+coverage
+.env
+.env.example
+npm-debug.log
+.pytest_cache
+*.log
+.DS_Store
+docker-run-screenshot.png
+docker-api-smoke.txt

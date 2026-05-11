@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleCode {
+  admin
+  manager
+  sales
+}
+
+enum LeadStatus {
+  pool
+  assigned
+  converted
+  invalid
+}
+
+enum AuditAction {
+  create
+  update
+  delete
+  claim
+  assign
+  convert
+  invalidate
+  follow_up
+}
+
+model roles {
+  id        Int      @id @default(autoincrement())
+  code      RoleCode @unique
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users     users[]
+
+  @@map("roles")
+}
+
+model users {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  name      String
+  email     String?
+  roleId    Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  role      roles              @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  assignedLeads leads[]       @relation("LeadAssignedTo")
+  createdLeads  leads[]       @relation("LeadCreatedBy")
+  followUpRecords follow_up_records[]
+  auditLogs audit_logs[]
+
+  @@map("users")
+}
+
+model leads {
+  id              Int         @id @default(autoincrement())
+  name            String
+  phone           String?
+  email           String?
+  company         String?
+  position        String?
+  source          String
+  status          LeadStatus  @default(pool)
+  description     String?
+  assignedToId    Int?
+  assignedAt      DateTime?
+  convertedAt     DateTime?
+  invalidatedAt   DateTime?
+  invalidReason   String?
+  createdById     Int
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  assignedTo      users?          @relation("LeadAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy       users           @relation("LeadCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  followUpRecords follow_up_records[]
+
+  @@map("leads")
+}
+
+model follow_up_records {
+  id              Int      @id @default(autoincrement())
+  leadId          Int
+  userId          Int
+  content         String
+  contactType     String?
+  nextFollowUpAt  DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  lead            leads   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  user            users   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("follow_up_records")
+}
+
+model audit_logs {
+  id          Int         @id @default(autoincrement())
+  action      AuditAction
+  userId      Int
+  targetId    Int?
+  targetType  String?
+  details     String?
+  createdAt   DateTime    @default(now())
+
+  user        users       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("audit_logs")
+}
